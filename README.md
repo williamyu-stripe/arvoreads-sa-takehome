@@ -73,7 +73,55 @@ The Checkout Sessions API also works with the Payment Element, and Stripe recomm
 
 ### Architecture
 
-The solution architecture follows a pattern Stripe recommends: https://docs.stripe.com/payments/accept-a-payment-intent-first#create-intent
+The application has three parts: the browser, one Express server (`app.js`) and Stripe. It follows Stripe's [intent-first integration](https://docs.stripe.com/payments/accept-a-payment-intent-first#create-intent): the server creates the PaymentIntent, and the browser only confirms it.
+
+```mermaid
+flowchart LR
+    B["Browser<br/>Handlebars pages + Stripe.js<br/>Contact Details and Payment Elements"]
+    S["Express server<br/>app.js"]
+    ST["Stripe API"]
+
+    B -- "GET /, /checkout, /success<br/>POST /payment-intent/email" --> S
+    S -- "Secret key: create, update<br/>and retrieve PaymentIntents" --> ST
+    B -- "Card details and confirmPayment()<br/>(publishable key)" --> ST
+    ST -- "Redirect to /success" --> B
+    ST -- "Signed webhook<br/>POST /webhook" --> S
+```
+
+#### Browser
+
+- `views/layouts/main.hbs` loads Stripe.js. `views/index.hbs` lists the books, and `checkout.hbs` and `success.hbs` hold the checkout and confirmation pages.
+- `public/js/checkout.js` mounts two Stripe elements:
+  - the **Contact Details Element**, one email field shared by the app and Link;
+  - the **Payment Element**, which shows the card form and any other eligible payment methods.
+- On Pay, the script runs these steps in order:
+  1. `elements.submit()` validates the form. It runs first so wallets such as Apple Pay still open.
+  2. The script sends the email to the server.
+  3. `stripe.confirmPayment()` confirms the payment and runs 3D Secure when the card needs it.
+- Card details go straight from the browser to Stripe. They never reach the server.
+
+#### Server routes (`app.js`)
+
+| Route | What it does | Stripe API call |
+|---|---|---|
+| `GET /` | Shows the list of books. | None |
+| `GET /checkout?item=` | Looks up the price on the server, so the browser can't change it. Creates a PaymentIntent and renders the page with its client secret and the publishable key. | `paymentIntents.create` with `automatic_payment_methods` and the book in `metadata` |
+| `POST /payment-intent/email` | Saves the buyer's email as `customer_email` metadata. It checks the full client secret first, so no one can change someone else's payment. | `paymentIntents.retrieve`, `paymentIntents.update` |
+| `GET /success` | Reads the PaymentIntent ID that Stripe adds to the redirect URL and retrieves the payment from Stripe. Shows the book, amount and `pi_` ID only when the status is `succeeded`. | `paymentIntents.retrieve` |
+| `POST /webhook` | Receives `payment_intent.succeeded`, even if the buyer closes the tab, and checks Stripe's signature. This route is registered before `express.json()`, because the check needs the raw request body. | `webhooks.constructEvent` |
+
+#### Keys and configuration
+
+- `.env` holds three keys: the secret key, the publishable key and the webhook signing secret. The secret key and signing secret stay on the server.
+- The browser only receives the publishable key and the client secret for its own payment.
+- In local development, `stripe listen` forwards webhook events to `/webhook`.
+
+#### Adding features later
+
+New Stripe features slot into this structure:
+- **Server-side steps** become new routes in `app.js`. Examples are saving a card for later or creating a refund.
+- **Checkout changes** go in the PaymentIntent parameters or `checkout.js`. Examples are more payment methods or collecting an address.
+- **Order follow-up** goes in the webhook handler. Examples are fulfilling an order or emailing a receipt.
 
 
 
