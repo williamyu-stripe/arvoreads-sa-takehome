@@ -127,7 +127,7 @@ New Stripe features slot into this structure:
 
 ## How did you approach this problem? Which docs did you use to complete the project? What challenges did you encounter?
 
-I built the app in VS Code with Claude Code. I chose not to ask the AI to build everything in one go. Instead, I worked through it one step at a time so I understood each part of the payment flow before moving on. The AI helped most with Node.js syntax and with tracking down dependency problems, and I checked each change by running and testing it.
+I used Stripe docs to understand the key steps and worked through it one step at a time so I understood each part of the payment flow before moving on. Then used AI to help me with the development.  The AI helped most with Node.js syntax and with tracking down dependency problems, and I checked each change by running and testing it.
 
 Steps to complete the project
 
