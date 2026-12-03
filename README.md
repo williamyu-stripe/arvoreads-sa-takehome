@@ -21,7 +21,7 @@ The payment flow works as follows:
 - Declines and other payment errors are displayed to the customer without exposing sensitive payment details.
 
 
-## How to build, configure and run your application##
+## How to build, configure and run your application
 
 ### Prerequisites
 
@@ -55,7 +55,7 @@ The payment flow works as follows:
 3. Copy the `whsec_...` secret it prints into `.env` and restart the server.
 4. Make a test payment. The server logs `Payment succeeded: pi_...`.
 
-## How does the solution work? Which Stripe APIs does it use? How is your application architected?##
+## How does the solution work? Which Stripe APIs does it use? How is your application architected?
 
 
 The project brief asks for Stripe Elements on the front end, so the checkout uses the [Payment Element](https://docs.stripe.com/payments/payment-element). On the back end, the Express server uses the [Payment Intents API](https://docs.stripe.com/payments/payment-intents). The design follows Stripe's documented [intent-first integration](https://docs.stripe.com/payments/accept-a-payment-intent-first), which includes a diagram of the flow.
@@ -67,7 +67,7 @@ The Checkout Sessions API also works with the Payment Element, and Stripe recomm
 1. When the checkout page loads, the server creates a PaymentIntent for the chosen book. The server sets the amount, so the browser can't change the price.
 2. The server passes the PaymentIntent's client secret and the publishable key to the page. The secret key stays on the server.
 3. The Payment Element collects the payment details. Card details go straight from the browser to Stripe.
-4. When the buyer clicks Pay button, the server saves the email on the PaymentIntent, then `stripe.confirmPayment()` confirms the payment and runs 3D Secure if needed.
+4. When the buyer clicks Pay, the server saves the email on the PaymentIntent, then `stripe.confirmPayment()` confirms the payment and runs 3D Secure if needed.
 5. Stripe redirects to `/success`. The server retrieves the PaymentIntent and shows the amount and `pi_` ID only if the status is `succeeded`.
 6. Stripe also sends a `payment_intent.succeeded` webhook, which arrives even if the buyer closes the tab.
 
@@ -125,7 +125,7 @@ New Stripe features slot into this structure:
 
 
 
-## How did you approach this problem? Which docs did you use to complete the project? What challenges did you encounter?##
+## How did you approach this problem? Which docs did you use to complete the project? What challenges did you encounter?
 
 I built the app in VS Code with Claude Code. I chose not to ask the AI to build everything in one go. Instead, I worked through it one step at a time so I understood each part of the payment flow before moving on. The AI helped most with Node.js syntax and with tracking down dependency problems, and I checked each change by running and testing it.
 
@@ -165,7 +165,7 @@ Steps to complete the project
 - **Saving the email.** The PaymentIntent exists before the buyer types their email, and only the secret key can update it, so this needed a server route that runs just before the payment is confirmed.
 - **Stripe CLI changes.** Newer versions of `stripe listen` require `--events`, which older guides don't show.
 
-## How you might extend this if you were building a more robust instance of the same application.## 
+## How you might extend this if you were building a more robust instance of the same application.
 1. Extract the product catalogue out of the code as a seperate file/database so one change updates the whooe sites. Also add quantities and a cart. 
 2. Use Checkout Session APIs to showcase more Stripe products. 
 3. Use webhooks for different use cases such as fulfilment
